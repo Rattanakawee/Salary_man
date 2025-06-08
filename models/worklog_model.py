@@ -13,5 +13,11 @@ def create_worklog_table():
         FOREIGN KEY (employee_code) REFERENCES employees(emp_code)
     );
     """)
+
+    c.execute("""
+    CREATE INDEX IF NOT EXISTS idx_worklog_employee_code 
+    ON work_logs(employee_code);
+    """)
+    
     conn.commit()
     conn.close()
