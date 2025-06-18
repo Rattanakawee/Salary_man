@@ -1,5 +1,6 @@
-from .database import get_connection
 import sqlite3
+from .database import get_connection
+
 
 def create_employee_table():
     conn = get_connection()
@@ -14,7 +15,8 @@ def create_employee_table():
         employment_type TEXT CHECK (employment_type IN ('รายเดือน', 'รายวัน')),
         salary REAL NOT NULL,
         birth_date TEXT,
-        gender TEXT CHECK (gender IN ('ชาย', 'หญิง', 'อื่นๆ'))
+        gender TEXT CHECK (gender IN ('ชาย', 'หญิง', 'อื่นๆ')),
+        EOS_date TEXT DEFAULT NULL
     );
     """)
     conn.commit()
@@ -23,36 +25,86 @@ def create_employee_table():
 def add_employee(data):
     conn = get_connection()
     c = conn.cursor()
-    c.execute("""
-        INSERT INTO employees (
-            emp_code, name, position, project,
-            start_date, employment_type,
-            salary, birth_date, gender
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """, (
-        data["รหัสพนักงาน"],
-        data["ชื่อ-นามสกุล"],
-        data["ตำแหน่ง"],
-        data["โครงการ"],
-        data["วันที่เริ่มงาน (YYYY-MM-DD)"],
-        data["ประเภทการจ้าง (รายเดือน/รายวัน)"],
-        data["เงินเดือน"],
-        data["วันเกิด (YYYY-MM-DD)"],
-        data["เพศ (ชาย/หญิง/อื่นๆ)"]
-    ))
-    conn.commit()
-    conn.close()
+    try:
+        c.execute("""
+            INSERT INTO employees (
+                emp_code, name, position, project,
+                start_date, employment_type,
+                salary, birth_date, gender, EOS_date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            data["รหัสพนักงาน"],
+            data["ชื่อ-นามสกุล"],
+            data["ตำแหน่ง"],
+            data["โครงการ"],
+            data["วันที่เริ่มงาน (YYYY-MM-DD)"],
+            data["ประเภทการจ้าง (รายเดือน/รายวัน)"],
+            float(data["เงินเดือน"]),
+            data["วันเกิด (YYYY-MM-DD)"],
+            data["เพศ (ชาย/หญิง/อื่นๆ)"],
+            data.get("วันที่ออก (YYYY-MM-DD)", "").strip() or None
+        ))
+        conn.commit()
+    except sqlite3.IntegrityError:
+        raise ValueError(f"รหัสพนักงาน '{data['รหัสพนักงาน']}' มีอยู่แล้วในระบบ")
+    except Exception as e:
+        raise RuntimeError(f"เกิดข้อผิดพลาด: {e}")
+    finally:
+        conn.close()
+
+def update_employee(emp_code, data):
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute("""
+            UPDATE employees
+            SET name=?, position=?, project=?, start_date=?, employment_type=?,
+                salary=?, birth_date=?, gender=?, EOS_date=?
+            WHERE emp_code=?
+        """, (
+            data["ชื่อ-นามสกุล"],
+            data["ตำแหน่ง"],
+            data["โครงการ"],
+            data["วันที่เริ่มงาน (YYYY-MM-DD)"],
+            data["ประเภทการจ้าง (รายเดือน/รายวัน)"],
+            float(data["เงินเดือน"]) if data["เงินเดือน"] else 0.0,
+            data["วันเกิด (YYYY-MM-DD)"],
+            data["เพศ (ชาย/หญิง/อื่นๆ)"],
+            data["วันที่ออก (YYYY-MM-DD)"] or None,
+            emp_code
+        ))
+        conn.commit()
+    except Exception as e:
+        raise RuntimeError(f"Error updating employee: {e}")
+    finally:
+        conn.close()
 
 def get_all_employees():
-    with sqlite3.connect("your_database.db") as conn:
-        cursor = conn.cursor()
-        cursor.execute("SELECT id, name, position, project, start_date FROM employees")
-        rows = cursor.fetchall()
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT *
+        FROM employees
+        ORDER BY start_date DESC
+    """)
+    rows = c.fetchall()
+    conn.close()
 
     return [
-        {"รหัสพนักงาน": row[0], "ชื่อ-นามสกุล": row[1], "ตำแหน่ง": row[2], "โครงการ": row[3], "วันที่เริ่มงาน": row[4]}
+        {
+            "รหัสพนักงาน": row[0],
+            "ชื่อ-นามสกุล": row[1],
+            "ตำแหน่ง": row[2],
+            "โครงการ": row[3],
+            "วันที่เริ่มงาน": row[4],
+            "ประเภทการจ้าง": row[5],
+            "เงินเดือน": row[6],
+            "วันเกิด": row[7],
+            "เพศ": row[8],
+            "วันที่ออก": row[9] if len(row) > 9 else ""
+        }
         for row in rows
     ]
+
 
 

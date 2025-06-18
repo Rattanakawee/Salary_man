@@ -21,3 +21,40 @@ def create_worklog_table():
     
     conn.commit()
     conn.close()
+
+def add_work_log(data):
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        INSERT INTO work_logs (employee_code, clock_in, clock_out, project)
+        VALUES (?, ?, ?, ?)
+        """, (
+            data["employee_code"],
+            data["clock_in"],
+            data["clock_out"],
+            data["project"]
+        ))
+    conn.commit()
+    conn.close()
+
+def get_worklogs_by_employee(employee_code):
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT employee_code, clock_in, clock_out, project
+        FROM work_logs
+        WHERE employee_code = ?
+        ORDER BY clock_in ASC
+    """, (employee_code,))
+    rows = c.fetchall()
+    conn.close()
+
+    return [
+        {
+            "employee_code": row[0],
+            "clock_in": row[1],
+            "clock_out": row[2],
+            "project": row[3]
+        }
+        for row in rows
+    ]
