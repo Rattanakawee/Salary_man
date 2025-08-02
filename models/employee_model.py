@@ -23,6 +23,19 @@ def create_employee_table():
     conn.commit()
     conn.close()
 
+def delete_employee(emp_code):
+    conn = get_connection()
+    c = conn.cursor()
+    try:
+        c.execute("DELETE FROM employees WHERE emp_code = ?", (emp_code,))
+        if c.rowcount == 0:
+            raise ValueError(f"ไม่พบรหัสพนักงาน '{emp_code}' ในระบบ")
+        conn.commit()
+    except Exception as e:
+        raise RuntimeError(f"Error deleting employee: {e}")
+    finally:
+        conn.close()
+
 def add_employee(data):
     conn = get_connection()
     c = conn.cursor()

@@ -3,7 +3,7 @@ from PySide6.QtWidgets import (
     QTableWidget, QTableWidgetItem, QComboBox, QMessageBox, QWidget, QScrollArea
 )
 from PySide6.QtCore import Qt
-from models.employee_model import add_employee, get_all_employees, update_employee
+from models.employee_model import add_employee, get_all_employees, update_employee, delete_employee
 
 class EmployeeForm(QDialog):
     def accept(self):
@@ -75,17 +75,20 @@ class EmployeeForm(QDialog):
         btn_save = QPushButton("บันทึก")
         btn_update = QPushButton("อัปเดต")
         btn_clear = QPushButton("ล้างข้อมูล")
+        btn_delete = QPushButton("ลบพนักงาน")
 
         btn_layout = QHBoxLayout()
         btn_layout.addWidget(btn_save)
         btn_layout.addWidget(btn_update)
         btn_layout.addWidget(btn_clear)
+        btn_layout.addWidget(btn_delete)
         form_layout.addLayout(btn_layout)
 
         # Connect buttons
         btn_save.clicked.connect(self.save)
         btn_update.clicked.connect(self.update)
         btn_clear.clicked.connect(self.clear_form)
+        btn_delete.clicked.connect(self.delete)
 
         # Connect table selection
         self.table.itemSelectionChanged.connect(self.on_row_selected)
@@ -147,6 +150,23 @@ class EmployeeForm(QDialog):
                 self.accept()
         except Exception as e:
             QMessageBox.critical(self, "Error loading data", str(e))
+
+    def delete(self):
+        if not self.selected_emp_code:
+            QMessageBox.warning(self, "ไม่มีรายการที่เลือก", "กรุณาเลือกพนักงานที่ต้องการลบก่อน")
+            return
+        reply = QMessageBox.question(
+            self, "ยืนยันการลบ", f"คุณต้องการลบพนักงานรหัส '{self.selected_emp_code}' หรือไม่?",
+            QMessageBox.Yes | QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            try:
+                delete_employee(self.selected_emp_code)
+                self.update_table()
+                self.clear_form()
+                self.accept()
+            except Exception as e:
+                QMessageBox.critical(self, "เกิดข้อผิดพลาด", str(e))
 
     def on_row_selected(self):
         selected_rows = self.table.selectionModel().selectedRows()
