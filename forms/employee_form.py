@@ -27,10 +27,11 @@ class EmployeeForm(QDialog):
         main_layout.addWidget(scroll, 1)
 
         # Right table layout
-        self.table = QTableWidget(0, 10)
+        self.table = QTableWidget(0, 12)
         self.table.setHorizontalHeaderLabels([
             "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตำแหน่ง", "โครงการ", "วันที่เริ่มงาน",
-            "ประเภทการจ้าง", "เงินเดือน", "วันเกิด", "เพศ", "วันที่ออก"
+            "ประเภทการจ้าง", "เงินเดือน", "วันเกิด", "เพศ", "เลขที่บัญชีธนาคาร", 
+            "ชื่อธนาคาร", "วันที่ออก"
         ])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -51,6 +52,8 @@ class EmployeeForm(QDialog):
             ("เงินเดือน", QLineEdit),
             ("วันเกิด (YYYY-MM-DD)", QLineEdit),
             ("เพศ (ชาย/หญิง/อื่นๆ)", QLineEdit),
+            ("เลขที่บัญชีธนาคาร", QLineEdit),  # New field
+            ("ชื่อธนาคาร", QLineEdit),  # New field
             ("วันที่ออก (YYYY-MM-DD)", QLineEdit),
         ]
 
@@ -109,7 +112,6 @@ class EmployeeForm(QDialog):
         except Exception as e:
             QMessageBox.critical(self, "เกิดข้อผิดพลาด", str(e))
 
-
     def update(self):
         if not self.selected_emp_code:
             QMessageBox.warning(self, "ไม่มีรายการที่เลือก", "กรุณาเลือกพนักงานที่ต้องการแก้ไขก่อน")
@@ -139,7 +141,9 @@ class EmployeeForm(QDialog):
                 self.table.setItem(row, 6, QTableWidgetItem(str(emp.get("เงินเดือน", ""))))
                 self.table.setItem(row, 7, QTableWidgetItem(emp.get("วันเกิด", "")))
                 self.table.setItem(row, 8, QTableWidgetItem(emp.get("เพศ", "")))
-                self.table.setItem(row, 9, QTableWidgetItem(emp.get("วันที่ออก", "")))
+                self.table.setItem(row, 9, QTableWidgetItem(emp.get("เลขที่บัญชีธนาคาร", "")))
+                self.table.setItem(row, 10, QTableWidgetItem(emp.get("ชื่อธนาคาร", "")))
+                self.table.setItem(row, 11, QTableWidgetItem(emp.get("วันที่ออก", "")))
                 self.accept()
         except Exception as e:
             QMessageBox.critical(self, "Error loading data", str(e))
@@ -154,14 +158,11 @@ class EmployeeForm(QDialog):
         # Populate form fields
         columns = [
             "รหัสพนักงาน", "ชื่อ-นามสกุล", "ตำแหน่ง", "โครงการ", "วันที่เริ่มงาน (YYYY-MM-DD)",
-            "ประเภทการจ้าง (รายเดือน/รายวัน)", "เงินเดือน", "วันเกิด (YYYY-MM-DD)", "เพศ (ชาย/หญิง/อื่นๆ)", "วันที่ออก (YYYY-MM-DD)"
+            "ประเภทการจ้าง (รายเดือน/รายวัน)", "เงินเดือน", "วันเกิด (YYYY-MM-DD)", 
+            "เพศ (ชาย/หญิง/อื่นๆ)", "เลขที่บัญชีธนาคาร", "ชื่อธนาคาร", "วันที่ออก (YYYY-MM-DD)"
         ]
         for col_index, field_name in enumerate(columns):
             widget = self.fields.get(field_name)
             if widget:
                 item = self.table.item(row, col_index)
                 widget.setText(item.text() if item else "")
-
-# To open this form from main:
-# dlg = EmployeeForm(parent)
-# dlg.exec()

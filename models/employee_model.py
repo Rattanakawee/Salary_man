@@ -1,7 +1,6 @@
 import sqlite3
 from .database import get_connection
 
-
 def create_employee_table():
     conn = get_connection()
     c = conn.cursor()
@@ -16,6 +15,8 @@ def create_employee_table():
         salary REAL NOT NULL,
         birth_date TEXT,
         gender TEXT CHECK (gender IN ('ชาย', 'หญิง', 'อื่นๆ')),
+        bank_account_number TEXT,
+        bank_name TEXT,
         EOS_date TEXT DEFAULT NULL
     );
     """)
@@ -30,8 +31,9 @@ def add_employee(data):
             INSERT INTO employees (
                 emp_code, name, position, project,
                 start_date, employment_type,
-                salary, birth_date, gender, EOS_date
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                salary, birth_date, gender,
+                bank_account_number, bank_name, EOS_date
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data["รหัสพนักงาน"],
             data["ชื่อ-นามสกุล"],
@@ -42,6 +44,8 @@ def add_employee(data):
             float(data["เงินเดือน"]),
             data["วันเกิด (YYYY-MM-DD)"],
             data["เพศ (ชาย/หญิง/อื่นๆ)"],
+            data.get("เลขที่บัญชีธนาคาร", "").strip() or None, # Explicitly nullable
+            data.get("ชื่อธนาคาร", "").strip() or None, # Explicitly nullable
             data.get("วันที่ออก (YYYY-MM-DD)", "").strip() or None
         ))
         conn.commit()
@@ -59,7 +63,7 @@ def update_employee(emp_code, data):
         c.execute("""
             UPDATE employees
             SET name=?, position=?, project=?, start_date=?, employment_type=?,
-                salary=?, birth_date=?, gender=?, EOS_date=?
+                salary=?, birth_date=?, gender=?, bank_account_number=?, bank_name=?, EOS_date=?
             WHERE emp_code=?
         """, (
             data["ชื่อ-นามสกุล"],
@@ -70,7 +74,9 @@ def update_employee(emp_code, data):
             float(data["เงินเดือน"]) if data["เงินเดือน"] else 0.0,
             data["วันเกิด (YYYY-MM-DD)"],
             data["เพศ (ชาย/หญิง/อื่นๆ)"],
-            data["วันที่ออก (YYYY-MM-DD)"] or None,
+            data.get("เลขที่บัญชีธนาคาร", "").strip() or None, # Explicitly nullable
+            data.get("ชื่อธนาคาร", "").strip() or None, # Explicitly nullable
+            data.get("วันที่ออก (YYYY-MM-DD)", "").strip() or None,
             emp_code
         ))
         conn.commit()
@@ -101,10 +107,9 @@ def get_all_employees():
             "เงินเดือน": row[6],
             "วันเกิด": row[7],
             "เพศ": row[8],
-            "วันที่ออก": row[9] if len(row) > 9 else ""
+            "เลขที่บัญชีธนาคาร": row[9] if len(row) > 9 else "",
+            "ชื่อธนาคาร": row[10] if len(row) > 10 else "",
+            "วันที่ออก": row[11] if len(row) > 11 else ""
         }
         for row in rows
     ]
-
-
-
