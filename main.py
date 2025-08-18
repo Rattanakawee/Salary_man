@@ -1,5 +1,5 @@
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QPushButton, QLabel, QMessageBox, QDialog, QHBoxLayout, QDateEdit, QFrame,
+    QApplication, QWidget, QVBoxLayout, QPushButton, QLabel, QMessageBox, QDialog, QHBoxLayout, QDateEdit, QFrame, QCalendarWidget, QDialogButtonBox
 )
 from PySide6.QtCore import QDate, Qt
 
@@ -218,11 +218,37 @@ def main():
     btn_payslip_edit.clicked.connect(open_payslip_edit)
     payslip_layout.addWidget(btn_payslip_edit)
 
-    # ปุ่มออก payslip แบบหมู่ (disabled ไว้ก่อน)
-    btn_payslip_issue = QPushButton("ออก Payslip (หมู่)")
-    #btn_payslip_issue.setEnabled(False)  # ปิดการคลิกชั่วคราว
-    btn_payslip_issue.clicked.connect(export_all_payslips())
+    # ปุ่มออก payslip แบบหมู่
+    btn_payslip_issue = QPushButton("ออก Payslip (หมู่)")    
     payslip_layout.addWidget(btn_payslip_issue)
+
+    def on_issue_payslip():
+        dialog = QDialog()
+        dialog.setWindowTitle("เลือกวันจ่ายเงิน")
+        layout = QVBoxLayout(dialog)
+
+        # Calendar widget
+        calendar = QCalendarWidget()
+        calendar.setSelectedDate(QDate.currentDate())  # default วันนี้
+        layout.addWidget(calendar)
+
+        # OK / Cancel ปุ่มมาตรฐาน
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        layout.addWidget(buttons)
+
+        # event กดปุ่ม
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+
+        if dialog.exec():  # ถ้า user กด OK
+            payDate = calendar.selectedDate().toString("yyyy-MM-dd")
+            try:
+                export_all_payslips(payDate)
+                QMessageBox.information(None, "สำเร็จ", f"ออก Payslip สำหรับ {payDate} เรียบร้อยแล้ว")
+            except Exception as e:
+                QMessageBox.critical(None, "ผิดพลาด", f"เกิดข้อผิดพลาด: {e}")
+
+    btn_payslip_issue.clicked.connect(on_issue_payslip)
 
     # Exit button
     btn_exit = QPushButton("ปิดโปรแกรม")
