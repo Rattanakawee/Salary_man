@@ -126,3 +126,37 @@ def get_all_employees():
         }
         for row in rows
     ]
+
+def get_employee_by_code(emp_code: str):
+    """
+    ดึงข้อมูลพนักงานเพียงคนเดียวตามรหัสพนักงาน
+    คืนค่าเป็น dict หรือ None ถ้าไม่พบ
+    """
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("""
+        SELECT *
+        FROM employees
+        WHERE emp_code = ?
+        LIMIT 1
+    """, (emp_code,))
+    row = c.fetchone()
+    conn.close()
+
+    if row:
+        return {
+            "รหัสพนักงาน": row[0],
+            "ชื่อ-นามสกุล": row[1],
+            "ตำแหน่ง": row[2],
+            "โครงการ": row[3],
+            "วันที่เริ่มงาน": row[4],
+            "ประเภทการจ้าง": row[5],
+            "เงินเดือน": row[6],
+            "วันเกิด": row[7],
+            "เพศ": row[8],
+            "เลขที่บัญชีธนาคาร": row[9] if len(row) > 9 else "",
+            "ชื่อธนาคาร": row[10] if len(row) > 10 else "",
+            "วันที่ออก": row[11] if len(row) > 11 else ""
+        }
+    else:
+        return None

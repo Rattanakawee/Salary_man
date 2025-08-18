@@ -1,0 +1,99 @@
+/* Try to load local Thai font if present */
+@font-face {
+    font-family: 'THSarabunNewLocal';
+    src: url('file://c:/Users/Rattanakawee/Salary_man/rsc/font/THSarabunNew.ttf') format('truetype');
+}
+
+:root {
+    --page-bg: #ffffff;
+    --accent: #1f75bd;
+    --text: #222;
+    --muted: #666;
+}
+
+body {
+    font-family: 'THSarabunNewLocal', 'Tahoma', 'Noto Sans Thai', sans-serif;
+    color: var(--text);
+    background: #f3f4f6;
+    padding: 24px;
+}
+
+.card {
+    max-width: 800px;
+    margin: 0 auto;
+    background: var(--page-bg);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid #e6e6e6;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+}
+
+.logo {
+    width: 160px;
+    height: auto;
+}
+
+h1 {
+    font-size: 40px;
+    margin: 0;
+    color: var(--accent);
+}
+
+.meta {
+    color: var(--muted);
+    font-size: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+td.label {
+    width: 40%;
+    padding: 8px 10px;
+    vertical-align: top;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+td.value {
+    width: 60%;
+    padding: 8px 10px;
+    vertical-align: top;
+    text-align: right;
+    font-weight: 500;
+}
+
+.footer {
+    text-align: center;
+    color: var(--muted);
+    margin-top: 18px;
+    font-size: 13px;
+}
+
+@media print {
+    body {
+        background: white;
+        padding: 0;
+    }
+    .card {
+        box-shadow: none;
+        border-radius: 0;
+    }
+}
+
+.debt {
+    text-align: left;
+    color: crimson;
+    font-size: 13px;
+}

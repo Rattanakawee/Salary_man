@@ -1,11 +1,13 @@
 from PySide6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QComboBox, QCheckBox, QMessageBox, QWidget, QSizePolicy
+    QComboBox, QCheckBox, QMessageBox
 )
-from PySide6.QtCore import Qt, QDateTime
+from PySide6.QtCore import Qt
 from datetime import datetime
 from models.employee_model import get_all_employees
 from models.worklog_model import add_work_log
+from services.calculate_worklog import calculate_work_hours
+
 
 class WorklogForm(QDialog):
     def __init__(self, parent=None):
@@ -18,15 +20,25 @@ class WorklogForm(QDialog):
         # Today string
         self.today_str = datetime.now().strftime("%Y-%m-%d")
 
-        # Today label (right aligned)
+        # Today label
         today_label = QLabel(f"วันนี้: {self.today_str}")
         today_label.setAlignment(Qt.AlignRight)
         layout.addWidget(today_label)
 
-        # Employee Code ComboBox
-        layout.addWidget(QLabel("รหัสพนักงาน"))
+        # --- Employee Code Row ---
+        code_layout = QHBoxLayout()
+        code_label = QLabel("รหัสพนักงาน")
+        code_layout.addWidget(code_label)
+
         self.employee_combo = QComboBox()
-        layout.addWidget(self.employee_combo)
+        code_layout.addWidget(self.employee_combo)
+
+        self.employee_name_field = QLineEdit()
+        self.employee_name_field.setReadOnly(True)
+        self.employee_name_field.setPlaceholderText("ชื่อพนักงาน")
+        code_layout.addWidget(self.employee_name_field)
+
+        layout.addLayout(code_layout)
 
         # Load employees
         self.employees = get_all_employees()
@@ -56,13 +68,13 @@ class WorklogForm(QDialog):
         layout.addWidget(self.clockout_date)
         layout.addWidget(self.clockout_time)
 
-        # Project Display (read-only)
+        # Project Display
         layout.addWidget(QLabel("โครงการ"))
         self.project_entry = QLineEdit()
         self.project_entry.setReadOnly(True)
         layout.addWidget(self.project_entry)
 
-        # Buttons
+        # Save Button
         self.save_btn = QPushButton("บันทึก")
         self.save_btn.clicked.connect(self.save)
         layout.addWidget(self.save_btn)
@@ -72,9 +84,12 @@ class WorklogForm(QDialog):
         self.on_employee_select(self.employee_combo.currentText())
 
     def on_employee_select(self, code):
-        if code in self.employee_map:
-            self.project_entry.setText(self.employee_map[code].get("โครงการ", ""))
+        emp = self.employee_map.get(code)
+        if emp:
+            self.employee_name_field.setText(emp.get("ชื่อ-นามสกุล", ""))
+            self.project_entry.setText(emp.get("โครงการ", ""))
         else:
+            self.employee_name_field.clear()
             self.project_entry.clear()
 
     def toggle_today(self):
@@ -86,17 +101,19 @@ class WorklogForm(QDialog):
             self.clockin_date.setText(self.today_str)
             self.clockout_date.setText(self.today_str)
 
-
     def save(self):
         code = self.employee_combo.currentText()
+        emp = self.employee_map.get(code)
+
+        if not emp:
+            QMessageBox.warning(self, "ขาดข้อมูล", "กรุณาเลือกรหัสพนักงาน")
+            return
+
         clockin_date = self.clockin_date.text().strip()
         clockin_time = self.clockin_time.text().strip()
         clockout_date = self.clockout_date.text().strip()
         clockout_time = self.clockout_time.text().strip()
 
-        if not code:
-            QMessageBox.warning(self, "ขาดข้อมูล", "กรุณาเลือกรหัสพนักงาน")
-            return
         if not clockin_time:
             QMessageBox.warning(self, "ขาดข้อมูล", "กรุณากรอกเวลาเข้า")
             return
@@ -105,13 +122,19 @@ class WorklogForm(QDialog):
         clock_out = f"{clockout_date} {clockout_time}" if clockout_time else None
 
         try:
+            # คำนวณชั่วโมงทำงาน (ถ้ามีเวลาออกงาน)
+            work_hours = calculate_work_hours(clock_in, clock_out) if clock_out else None
+
             add_work_log({
                 "employee_code": code,
                 "clock_in": clock_in,
                 "clock_out": clock_out,
-                "project": self.project_entry.text()
+                "project": self.project_entry.text(),
+                "normal_hours": work_hours["normal_hours"],
+                "ot_hours": work_hours["ot_hours"]
             })
-            self.accept()  # Just accept without showing QMessageBox
+            QMessageBox.information(self, "สำเร็จ", "บันทึกข้อมูลเรียบร้อยแล้ว")
+
+            # self.accept()  ← removed so the window stays open
         except Exception as e:
             QMessageBox.critical(self, "ผิดพลาด", str(e))
-
